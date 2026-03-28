@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Snake</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a1a;
+      font-family: 'Orbitron', monospace;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 30% 30%, rgba(57, 255, 20, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 70%, rgba(255, 45, 149, 0.08) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: 3rem;
+      font-weight: 900;
+      margin-bottom: 20px;
+      background: linear-gradient(90deg, #39ff14, #00f0ff, #ff2d95);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 0 20px rgba(57, 255, 20, 0.6));
+      animation: titleGlow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes titleGlow {
+      from { filter: drop-shadow(0 0 20px rgba(57, 255, 20, 0.6)); }
+      to { filter: drop-shadow(0 0 40px rgba(0, 240, 255, 0.8)); }
+    }
+
+    .game-container {
+      position: relative;
+    }
+
+    #gameCanvas {
+      display: block;
+      border: 3px solid #39ff14;
+      border-radius: 4px;
+      box-shadow:
+        0 0 20px rgba(57, 255, 20, 0.5),
+        0 0 40px rgba(57, 255, 20, 0.3),
+        inset 0 0 60px rgba(57, 255, 20, 0.1);
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      width: 400px;
+      margin-bottom: 15px;
+      padding: 0 5px;
+    }
+
+    .score, .high-score, .level {
+      font-size: 0.9rem;
+      color: #39ff14;
+      text-shadow: 0 0 10px rgba(57, 255, 20, 0.8);
+    }
+
+    .high-score {
+      color: #ff2d95;
+      text-shadow: 0 0 10px rgba(255, 45, 149, 0.8);
+    }
+
+    .level {
+      color: #00f0ff;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 10, 26, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h2 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      color: #ff2d95;
+      text-shadow: 0 0 20px rgba(255, 45, 149, 0.8);
+    }
+
+    .overlay p {
+      font-size: 1rem;
+      color: #00f0ff;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    }
+
+    .overlay .final-score {
+      font-size: 1.5rem;
+      color: #39ff14;
+      margin-bottom: 25px;
+      text-shadow: 0 0 15px rgba(57, 255, 20, 0.8);
+    }
+
+    .start-hint {
+      font-size: 0.85rem;
+      color: rgba(224, 224, 255, 0.6);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .controls-hint {
+      margin-top: 20px;
+      font-size: 0.75rem;
+      color: rgba(224, 224, 255, 0.4);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>NEON SNAKE</h1>
+
+  <div class="hud">
+    <span class="score">SCORE: <span id="score">0</span></span>
+    <span class="level">LEVEL: <span id="level">1</span></span>
+    <span class="high-score">BEST: <span id="highScore">0</span></span>
+  </div>
+
+  <div class="game-container">
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h2>NEON SNAKE</h2>
+      <p>按方向键开始游戏</p>
+      <span class="start-hint">ARROW KEYS / WASD to move</span>
+      <div class="controls-hint">
+        SPACE to pause | ENTER to restart
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <h2>GAME OVER</h2>
+      <p>你的分数</p>
+      <div class="final-score" id="finalScore">0</div>
+      <p>最高分</p>
+      <div class="final-score" id="finalHighScore">0</div>
+      <span class="start-hint">按 ENTER 重新开始</span>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <h2>PAUSED</h2>
+      <span class="start-hint">按 SPACE 继续</span>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    SPACE: 暂停 | 方向键/WASD: 移动
+  </div>
+
+  <script>
+    const GRID_SIZE = 20;
+    const CELL_SIZE = 20;
+    const CANVAS_SIZE = 400;
+
+    class Snake {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        const startX = Math.floor(GRID_SIZE / 4);
+        const startY = Math.floor(GRID_SIZE / 2);
+        this.body = [
+          { x: startX, y: startY },
+          { x: startX - 1, y: startY },
+          { x: startX - 2, y: startY }
+        ];
+        this.direction = { x: 1, y: 0 };
+        this.nextDirection = { x: 1, y: 0 };
+        this.growing = false;
+      }
+
+      setDirection(newDir) {
+        if (newDir.x === -this.direction.x && newDir.y === -this.direction.y) {
+          return;
+        }
+        if (newDir.x === 0 && newDir.y === 0) {
+          return;
+        }
+        this.nextDirection = newDir;
+      }
+
+      move() {
+        this.direction = { ...this.nextDirection };
+        const head = this.body[0];
+        const newHead = {
+          x: head.x + this.direction.x,
+          y: head.y + this.direction.y
+        };
+
+        this.body.unshift(newHead);
+
+        if (!this.growing) {
+          this.body.pop();
+        }
+        this.growing = false;
+      }
+
+      grow() {
+        this.growing = true;
+      }
+
+      checkWallCollision() {
+        const head = this.body[0];
+        return head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE;
+      }
+
+      checkSelfCollision() {
+        const head = this.body[0];
+        return this.body.slice(1).some(segment => segment.x === head.x && segment.y === head.y);
+      }
+
+      getHead() {
+        return this.body[0];
+      }
+    }
+
+    class Food {
+      constructor() {
+        this.position = { x: 0, y: 0 };
+        this.pulsePhase = 0;
+      }
+
+      respawn(snake) {
+        let newPos;
+        do {
+          newPos = {
+            x: Math.floor(Math.random() * GRID_SIZE),
+            y: Math.floor(Math.random() * GRID_SIZE)
+          };
+        } while (snake.body.some(segment => segment.x === newPos.x && segment.y === newPos.y));
+        this.position = newPos;
+      }
+
+      render(ctx, time) {
+        this.pulsePhase = (Math.sin(time * 0.005) + 1) / 2;
+        const x = this.position.x * CELL_SIZE + CELL_SIZE / 2;
+        const y = this.position.y * CELL_SIZE + CELL_SIZE / 2;
+        const baseRadius = CELL_SIZE / 2 - 3;
+        const radius = baseRadius + this.pulsePhase * 3;
+
+        ctx.save();
+
+        ctx.shadowColor = '#ff2d95';
+        ctx.shadowBlur = 15 + this.pulsePhase * 10;
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 45, 149, ${0.8 + this.pulsePhase * 0.2})`;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff69b4';
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    class Game {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.snake = new Snake();
+        this.food = new Food();
+        this.food.respawn(this.snake);
+
+        this.score = 0;
+        this.level = 1;
+        this.baseSpeed = 120;
+        this.speed = this.baseSpeed;
+        this.minSpeed = 60;
+        this.lastMoveTime = 0;
+        this.gameState = 'start';
+        this.highScore = parseInt(localStorage.getItem('neonSnakeHighScore')) || 0;
+
+        this.startOverlay = document.getElementById('startOverlay');
+        this.gameOverOverlay = document.getElementById('gameOverOverlay');
+        this.pauseOverlay = document.getElementById('pauseOverlay');
+        this.scoreEl = document.getElementById('score');
+        this.levelEl = document.getElementById('level');
+        this.highScoreEl = document.getElementById('highScore');
+        this.finalScoreEl = document.getElementById('finalScore');
+        this.finalHighScoreEl = document.getElementById('finalHighScore');
+
+        this.highScoreEl.textContent = this.highScore;
+
+        this.setupControls();
+        this.gameLoop = this.gameLoop.bind(this);
+        requestAnimationFrame(this.gameLoop);
+      }
+
+      setupControls() {
+        document.addEventListener('keydown', (e) => {
+          const key = e.key.toLowerCase();
+
+          if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].includes(key) ||
+              ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].includes(e.key)) {
+            e.preventDefault();
+          }
+
+          if (this.gameState === 'start') {
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key) ||
+                ['w', 'a', 's', 'd'].includes(key)) {
+              this.startGame();
+              this.handleDirection(e.key, key);
+            }
+            return;
+          }
+
+          if (this.gameState === 'gameover') {
+            if (e.key === 'Enter') {
+              this.resetGame();
+            }
+            return;
+          }
+
+          if (e.key === ' ') {
+            this.togglePause();
+            return;
+          }
+
+          if (this.gameState === 'playing') {
+            this.handleDirection(e.key, key);
+          }
+        });
+      }
+
+      handleDirection(key, keyLower) {
+        switch (key) {
+          case 'ArrowUp':
+          case keyLower === 'w' ? 'w' : '':
+            this.snake.setDirection({ x: 0, y: -1 });
+            break;
+          case 'ArrowDown':
+            this.snake.setDirection({ x: 0, y: 1 });
+            break;
+          case 'ArrowLeft':
+            this.snake.setDirection({ x: -1, y: 0 });
+            break;
+          case 'ArrowRight':
+            this.snake.setDirection({ x: 1, y: 0 });
+            break;
+        }
+        if (keyLower === 'w') this.snake.setDirection({ x: 0, y: -1 });
+        if (keyLower === 's') this.snake.setDirection({ x: 0, y: 1 });
+        if (keyLower === 'a') this.snake.setDirection({ x: -1, y: 0 });
+        if (keyLower === 'd') this.snake.setDirection({ x: 1, y: 0 });
+      }
+
+      startGame() {
+        this.gameState = 'playing';
+        this.startOverlay.classList.add('hidden');
+        this.lastMoveTime = performance.now();
+      }
+
+      togglePause() {
+        if (this.gameState === 'playing') {
+          this.gameState = 'paused';
+          this.pauseOverlay.classList.remove('hidden');
+        } else if (this.gameState === 'paused') {
+          this.gameState = 'playing';
+          this.pauseOverlay.classList.add('hidden');
+          this.lastMoveTime = performance.now();
+        }
+      }
+
+      resetGame() {
+        this.snake.reset();
+        this.food.respawn(this.snake);
+        this.score = 0;
+        this.level = 1;
+        this.speed = this.baseSpeed;
+        this.updateHUD();
+        this.gameState = 'playing';
+        this.gameOverOverlay.classList.add('hidden');
+        this.pauseOverlay.classList.add('hidden');
+        this.lastMoveTime = performance.now();
+      }
+
+      gameOver() {
+        this.gameState = 'gameover';
+
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          localStorage.setItem('neonSnakeHighScore', this.highScore);
+          this.highScoreEl.textContent = this.highScore;
+        }
+
+        this.finalScoreEl.textContent = this.score;
+        this.finalHighScoreEl.textContent = this.highScore;
+        this.gameOverOverlay.classList.remove('hidden');
+      }
+
+      update(time) {
+        if (this.gameState !== 'playing') return;
+
+        if (time - this.lastMoveTime < this.speed) return;
+        this.lastMoveTime = time;
+
+        this.snake.move();
+
+        if (this.snake.checkWallCollision() || this.snake.checkSelfCollision()) {
+          this.gameOver();
+          return;
+        }
+
+        const head = this.snake.getHead();
+        if (head.x === this.food.position.x && head.y === this.food.position.y) {
+          this.snake.grow();
+          this.food.respawn(this.snake);
+          this.score += 10;
+          this.updateHUD();
+          this.updateSpeed();
+        }
+      }
+
+      updateHUD() {
+        this.scoreEl.textContent = this.score;
+        this.levelEl.textContent = this.level;
+      }
+
+      updateSpeed() {
+        const foodEaten = Math.floor(this.score / 10);
+        const newLevel = Math.floor(foodEaten / 5) + 1;
+
+        if (newLevel !== this.level) {
+          this.level = newLevel;
+          this.speed = Math.max(this.minSpeed, this.baseSpeed - (this.level - 1) * 10);
+          this.updateHUD();
+        }
+      }
+
+      render(time) {
+        this.ctx.fillStyle = '#0a0a1a';
+        this.ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        this.drawGrid();
+        this.food.render(this.ctx, time);
+        this.drawSnake(time);
+      }
+
+      drawGrid() {
+        this.ctx.strokeStyle = 'rgba(57, 255, 20, 0.08)';
+        this.ctx.lineWidth = 1;
+
+        for (let i = 0; i <= GRID_SIZE; i++) {
+          const pos = i * CELL_SIZE;
+          this.ctx.beginPath();
+          this.ctx.moveTo(pos, 0);
+          this.ctx.lineTo(pos, CANVAS_SIZE);
+          this.ctx.stroke();
+
+          this.ctx.beginPath();
+          this.ctx.moveTo(0, pos);
+          this.ctx.lineTo(CANVAS_SIZE, pos);
+          this.ctx.stroke();
+        }
+      }
+
+      drawSnake(time) {
+        const body = this.snake.body;
+
+        for (let i = body.length - 1; i >= 0; i--) {
+          const segment = body[i];
+          const x = segment.x * CELL_SIZE;
+          const y = segment.y * CELL_SIZE;
+
+          this.ctx.save();
+
+          if (i === 0) {
+            this.ctx.shadowColor = '#39ff14';
+            this.ctx.shadowBlur = 15;
+
+            this.ctx.fillStyle = '#39ff14';
+            this.ctx.fillRect(x + 2, y + 2, CELL_SIZE - 4, CELL_SIZE - 4);
+
+            const eyeSize = 4;
+            const eyeOffset = 5;
+            this.ctx.fillStyle = '#0a0a1a';
+
+            let eye1X, eye1Y, eye2X, eye2Y;
+            const dir = this.snake.direction;
+
+            if (dir.x === 1) {
+              eye1X = x + CELL_SIZE - eyeOffset - eyeSize;
+              eye1Y = y + eyeOffset;
+              eye2X = x + CELL_SIZE - eyeOffset - eyeSize;
+              eye2Y = y + CELL_SIZE - eyeOffset - eyeSize;
+            } else if (dir.x === -1) {
+              eye1X = x + eyeOffset;
+              eye1Y = y + eyeOffset;
+              eye2X = x + eyeOffset;
+              eye2Y = y + CELL_SIZE - eyeOffset - eyeSize;
+            } else if (dir.y === -1) {
+              eye1X = x + eyeOffset;
+              eye1Y = y + eyeOffset;
+              eye2X = x + CELL_SIZE - eyeOffset - eyeSize;
+              eye2Y = y + eyeOffset;
+            } else {
+              eye1X = x + eyeOffset;
+              eye1Y = y + CELL_SIZE - eyeOffset - eyeSize;
+              eye2X = x + CELL_SIZE - eyeOffset - eyeSize;
+              eye2Y = y + CELL_SIZE - eyeOffset - eyeSize;
+            }
+
+            this.ctx.fillRect(eye1X, eye1Y, eyeSize, eyeSize);
+            this.ctx.fillRect(eye2X, eye2Y, eyeSize, eyeSize);
+
+          } else {
+            const alpha = 1 - (i / body.length) * 0.5;
+            const green = Math.floor(255 - (i * 10));
+            const color = `rgba(57, ${Math.max(200, green)}, 20, ${alpha})`;
+
+            this.ctx.shadowColor = '#39ff14';
+            this.ctx.shadowBlur = 8;
+
+            this.ctx.fillStyle = color;
+            this.ctx.fillRect(x + 3, y + 3, CELL_SIZE - 6, CELL_SIZE - 6);
+          }
+
+          this.ctx.restore();
+        }
+      }
+
+      gameLoop(time) {
+        this.update(time);
+        this.render(time);
+        requestAnimationFrame(this.gameLoop);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      new Game();
+    });
+  </script>
+</body>
+</html>
