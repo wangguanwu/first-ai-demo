@@ -1,31 +1,55 @@
-# Neon Todo
+# First AI Demo
 
-一个炫酷的待办事项应用，采用赛博朋克/霓虹灯风格设计。
+AI Code 学习项目，包含多个交互式 Web 演示。
 
-## 特性
+## 项目列表
 
-- **霓虹视觉效果** - 粉、蓝、紫渐变配色，文字发光效果
-- **流畅动画** - 任务添加/删除滑入滑出、复选框脉冲动画
-- **本地持久化** - 使用 localStorage 保存任务，刷新不丢失
-- **响应式设计** - 适配桌面和移动设备
+### Neon Todo
+**炫酷待办事项应用**
+
+赛博朋克/霓虹灯风格的待办列表，支持动画效果和本地存储。
+
+- 霓虹视觉效果，粉、蓝、紫渐变配色
+- 任务添加/删除滑入滑出动画
+- localStorage 持久化
+- 悬停显示删除按钮
+
+**文件**: `index.html`
+
+### Neon Snake
+**经典贪吃蛇游戏**
+
+Canvas 2D 渲染的霓虹风格贪吃蛇，支持速度递增和分数统计。
+
+- 霓虹绿蛇身 + 脉冲食物效果
+- 蛇头带眼睛，随方向变化
+- 方向键 / WASD 控制
+- 速度随分数递增
+- 最高分 localStorage 持久化
+
+**文件**: `snake.html`
 
 ## 技术栈
 
 - HTML5
-- CSS3 (动画、CSS 变量、渐变)
-- Vanilla JavaScript
+- CSS3 (动画、CSS 变量、渐变、Canvas)
+- Vanilla JavaScript (ES6+)
 - Google Fonts (Orbitron, Rajdhani)
 
 ## 使用方法
 
 1. 克隆仓库
-2. 用浏览器打开 `index.html`
+2. 用浏览器打开 `index.html` 或 `snake.html`
 
 或直接访问: https://wangguanwu.github.io/first-ai-demo
 
-## 功能
+## 项目结构
 
-- 输入任务后按回车添加
-- 点击复选框切换完成状态
-- 悬停任务显示删除按钮
-- 底部统计已完成/总任务数
+```
+first-ai-demo/
+├── index.html    # Neon Todo 应用
+├── snake.html    # Neon Snake 游戏
+├── SPEC.md       # 规格说明
+├── plan.md       # 贪吃蛇设计文档
+└── README.md     # 本文件
+```
