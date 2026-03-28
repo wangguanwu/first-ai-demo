@@ -1,0 +1,7 @@
+{
+    "claudeCode.useTerminal": true,
+    "claudeCode.useCtrlEnterToSend": true,
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.selectedModel": "minimax-m2.7",
+    // "claudeCode.environmentVariables": []
+}

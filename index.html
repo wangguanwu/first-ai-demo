@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Todo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-pink: #ff2d95;
+      --neon-blue: #00f0ff;
+      --neon-purple: #b026ff;
+      --bg-dark: #0a0a1a;
+      --bg-mid: #1a0a2e;
+      --text-light: #e0e0ff;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-mid) 50%, #0d1a2d 100%);
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(176, 38, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .grid-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: 3rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 40px;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 0 30px rgba(255, 45, 149, 0.5));
+      animation: titlePulse 3s ease-in-out infinite;
+    }
+
+    @keyframes titlePulse {
+      0%, 100% { filter: drop-shadow(0 0 30px rgba(255, 45, 149, 0.5)); }
+      50% { filter: drop-shadow(0 0 50px rgba(0, 240, 255, 0.7)); }
+    }
+
+    .input-wrapper {
+      position: relative;
+      margin-bottom: 30px;
+    }
+
+    #todoInput {
+      width: 100%;
+      padding: 18px 24px;
+      font-size: 1.2rem;
+      font-family: 'Rajdhani', sans-serif;
+      background: rgba(10, 10, 26, 0.8);
+      border: 2px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      color: var(--text-light);
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    #todoInput::placeholder {
+      color: rgba(224, 224, 255, 0.4);
+    }
+
+    #todoInput:focus {
+      border-color: var(--neon-blue);
+      box-shadow:
+        0 0 20px rgba(0, 240, 255, 0.3),
+        inset 0 0 20px rgba(0, 240, 255, 0.1);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+
+    #todoList {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 20px;
+      background: rgba(10, 10, 26, 0.7);
+      border: 1px solid rgba(176, 38, 255, 0.2);
+      border-radius: 10px;
+      transition: all 0.3s ease;
+      animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .todo-item:hover {
+      border-color: rgba(176, 38, 255, 0.5);
+      background: rgba(26, 10, 46, 0.8);
+    }
+
+    .todo-item.removing {
+      animation: slideOut 0.3s ease forwards;
+    }
+
+    @keyframes slideOut {
+      to {
+        opacity: 0;
+        transform: translateX(30px) scale(0.95);
+      }
+    }
+
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border: 2px solid rgba(0, 240, 255, 0.5);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .checkbox:hover {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    }
+
+    .checkbox.checked {
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+      border-color: var(--neon-pink);
+      animation: checkPulse 0.5s ease;
+    }
+
+    @keyframes checkPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .checkbox.checked::after {
+      content: '';
+      width: 8px;
+      height: 14px;
+      border: solid white;
+      border-width: 0 3px 3px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 1.15rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      opacity: 0.4;
+      color: rgba(224, 224, 255, 0.5);
+    }
+
+    .delete-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: rgba(255, 45, 149, 0.2);
+      border-radius: 8px;
+      cursor: pointer;
+      opacity: 0;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      background: var(--neon-pink);
+      transform: scale(1.1);
+      box-shadow: 0 0 20px rgba(255, 45, 149, 0.5);
+    }
+
+    .delete-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--neon-pink);
+      transition: stroke 0.3s ease;
+    }
+
+    .delete-btn:hover svg {
+      stroke: white;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      opacity: 0.5;
+    }
+
+    .empty-state svg {
+      width: 80px;
+      height: 80px;
+      stroke: var(--neon-blue);
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 1.2rem;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 30px;
+      font-size: 0.95rem;
+      opacity: 0.7;
+    }
+
+    .stats span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    .neon-line {
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-pink), var(--neon-blue), var(--neon-purple), transparent);
+      margin: 30px 0;
+      animation: flicker 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="container">
+    <h1>NEON TODO</h1>
+
+    <div class="input-wrapper">
+      <input type="text" id="todoInput" placeholder="输入新任务，按回车添加..." maxlength="100">
+    </div>
+
+    <div class="neon-line"></div>
+
+    <ul id="todoList"></ul>
+
+    <div id="emptyState" class="empty-state" style="display: none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+      </svg>
+      <p>暂无任务，添加一个吧</p>
+    </div>
+
+    <div class="stats">
+      <span>总计: <strong id="totalCount">0</strong></span>
+      <span>已完成: <strong id="completedCount">0</strong></span>
+    </div>
+  </div>
+
+  <script>
+    const todoInput = document.getElementById('todoInput');
+    const todoList = document.getElementById('todoList');
+    const emptyState = document.getElementById('emptyState');
+    const totalCount = document.getElementById('totalCount');
+    const completedCount = document.getElementById('completedCount');
+
+    let todos = JSON.parse(localStorage.getItem('neonTodos')) || [];
+
+    function saveTodos() {
+      localStorage.setItem('neonTodos', JSON.stringify(todos));
+    }
+
+    function updateStats() {
+      totalCount.textContent = todos.length;
+      completedCount.textContent = todos.filter(t => t.completed).length;
+    }
+
+    function renderEmptyState() {
+      emptyState.style.display = todos.length === 0 ? 'block' : 'none';
+    }
+
+    function createTodoElement(todo, index) {
+      const li = document.createElement('li');
+      li.className = `todo-item${todo.completed ? ' completed' : ''}`;
+      li.dataset.index = index;
+
+      li.innerHTML = `
+        <div class="checkbox${todo.completed ? ' checked' : ''}" data-action="toggle"></div>
+        <span class="todo-text">${escapeHtml(todo.text)}</span>
+        <button class="delete-btn" data-action="delete" aria-label="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      `;
+
+      return li;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderTodos() {
+      todoList.innerHTML = '';
+      todos.forEach((todo, index) => {
+        todoList.appendChild(createTodoElement(todo, index));
+      });
+      renderEmptyState();
+      updateStats();
+    }
+
+    function addTodo(text) {
+      if (!text.trim()) {
+        todoInput.classList.add('shake');
+        setTimeout(() => todoInput.classList.remove('shake'), 400);
+        return;
+      }
+
+      todos.unshift({ text: text.trim(), completed: false });
+      saveTodos();
+
+      todoList.insertBefore(createTodoElement(todos[0], 0), todoList.firstChild);
+      renderEmptyState();
+      updateStats();
+
+      todoInput.value = '';
+    }
+
+    function toggleTodo(index) {
+      todos[index].completed = !todos[index].completed;
+      saveTodos();
+
+      const item = todoList.querySelector(`[data-index="${index}"]`);
+      if (item) {
+        item.classList.toggle('completed');
+        item.querySelector('.checkbox').classList.toggle('checked');
+      }
+      updateStats();
+    }
+
+    function deleteTodo(index) {
+      const item = todoList.querySelector(`[data-index="${index}"]`);
+      if (item) {
+        item.classList.add('removing');
+        setTimeout(() => {
+          todos.splice(index, 1);
+          saveTodos();
+          renderTodos();
+        }, 300);
+      }
+    }
+
+    todoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addTodo(todoInput.value);
+      }
+    });
+
+    todoList.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-action]')?.dataset.action;
+      const item = e.target.closest('.todo-item');
+
+      if (!item) return;
+      const index = parseInt(item.dataset.index);
+
+      if (action === 'toggle') {
+        toggleTodo(index);
+      } else if (action === 'delete') {
+        deleteTodo(index);
+      }
+    });
+
+    renderTodos();
+  </script>
+</body>
+</html>
